@@ -19,17 +19,28 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
 
     companion object {
         fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val active = KeepAliveController.isActive(context)
+            val mode = KeepAliveController.mode(context)
+            val active = mode != KeepAlivePolicy.MODE_OFF
+            val lastMode = KeepAliveController.lastMode(context)
+            val lastDuration = KeepAliveController.lastDurationMillis(context)
+            val durationText = when (lastMode) {
+                KeepAlivePolicy.MODE_ALWAYS -> "一直亮"
+                KeepAlivePolicy.MODE_TIMER -> {
+                    val minutes = ((lastDuration + 59_999L) / 60_000L).coerceAtLeast(1L)
+                    "${minutes}分钟"
+                }
+                else -> "一直亮"
+            }
+            val stateColor = if (active) Color.rgb(255, 213, 79) else Color.rgb(158, 158, 158)
             val views = RemoteViews(context.packageName, R.layout.widget_keep_alive)
             views.setImageViewResource(
                 R.id.widget_bulb,
                 if (active) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off
             )
             views.setTextViewText(R.id.widget_status, if (active) "常亮中" else "已关闭")
-            views.setTextColor(
-                R.id.widget_status,
-                if (active) Color.rgb(255, 213, 79) else Color.rgb(176, 176, 176)
-            )
+            views.setTextViewText(R.id.widget_duration, durationText)
+            views.setTextColor(R.id.widget_status, stateColor)
+            views.setTextColor(R.id.widget_duration, stateColor)
             val intent = Intent(context, WidgetActionReceiver::class.java)
                 .setAction("com.shizi.changliang.ACTION_TOGGLE")
             val pending = PendingIntent.getBroadcast(
