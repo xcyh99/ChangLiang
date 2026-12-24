@@ -34,7 +34,7 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
             val stateColor = if (active) Color.rgb(255, 213, 79) else Color.rgb(158, 158, 158)
             val views = RemoteViews(context.packageName, R.layout.widget_keep_alive)
             val appearance = context.getSharedPreferences("widget_appearance", Context.MODE_PRIVATE)
-            val backgroundColor = appearance.getInt("color", Color.rgb(13, 43, 91))
+            val backgroundColor = appearance.getInt("color", Color.rgb(8, 15, 27))
             val opacity = appearance.getInt("opacity", 80).coerceIn(0, 100)
             val widgetBackground = Color.argb(
                 opacity * 255 / 100,
