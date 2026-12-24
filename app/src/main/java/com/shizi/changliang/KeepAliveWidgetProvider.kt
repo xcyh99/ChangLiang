@@ -35,7 +35,7 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
         // Recalculate all visual dimensions from the launcher's reported 1x1 cell size.
         private const val REFERENCE_CELL_DP = 72f
         private const val CONTENT_RATIO = 0.90f
-        private const val REFERENCE_TEXT_SP = 11f
+        private const val REFERENCE_TEXT_SP = 14f
         private const val REFERENCE_CORNER_DP = 14f
 
         private fun createRoundedBackground(
