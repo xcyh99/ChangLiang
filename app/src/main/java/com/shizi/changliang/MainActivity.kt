@@ -2,11 +2,14 @@ package com.shizi.changliang
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -19,9 +22,23 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var detail: TextView
     private lateinit var minutesInput: EditText
+    private lateinit var palette: Palette
     private var pendingMode: String? = null
     private var pendingDuration: Long = 0L
     private var pendingStop: Boolean = false
+
+    private data class Palette(
+        val background: Int,
+        val surface: Int,
+        val primary: Int,
+        val secondary: Int,
+        val hint: Int,
+        val accent: Int,
+        val accentText: Int,
+        val statusOff: Int,
+        val border: Int,
+        val isLight: Boolean
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,17 +64,68 @@ class MainActivity : Activity() {
         renderState()
     }
 
+    private fun resolvePalette(): Palette {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        return if (night) Palette(
+            background = Color.rgb(22, 24, 28),
+            surface = Color.rgb(48, 52, 60),
+            primary = Color.rgb(245, 247, 250),
+            secondary = Color.rgb(190, 197, 207),
+            hint = Color.rgb(155, 163, 175),
+            accent = Color.rgb(255, 213, 79),
+            accentText = Color.rgb(35, 35, 35),
+            statusOff = Color.rgb(190, 197, 207),
+            border = Color.rgb(75, 82, 94),
+            isLight = false
+        ) else Palette(
+            background = Color.rgb(246, 247, 249),
+            surface = Color.WHITE,
+            primary = Color.rgb(35, 40, 48),
+            secondary = Color.rgb(83, 91, 103),
+            hint = Color.rgb(125, 133, 145),
+            accent = Color.rgb(255, 213, 79),
+            accentText = Color.rgb(45, 43, 35),
+            statusOff = Color.rgb(92, 101, 113),
+            border = Color.rgb(220, 224, 230),
+            isLight = true
+        )
+    }
+
+    private fun applySystemBars() {
+        window.statusBarColor = palette.background
+        window.navigationBarColor = palette.background
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            var flags = window.decorView.systemUiVisibility
+            flags = if (palette.isLight) {
+                flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            } else {
+                flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                flags = if (palette.isLight) {
+                    flags or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                } else {
+                    flags and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+                }
+            }
+            window.decorView.systemUiVisibility = flags
+        }
+    }
+
     private fun buildScreen() {
+        palette = resolvePalette()
+        applySystemBars()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(22), dp(26), dp(22), dp(20))
-            setBackgroundColor(Color.rgb(22, 24, 28))
+            setBackgroundColor(palette.background)
         }
         val title = TextView(this).apply {
             text = "长亮"
             textSize = 28f
-            setTextColor(Color.WHITE)
+            setTextColor(palette.primary)
             gravity = Gravity.CENTER
         }
         root.addView(title, matchWrap())
@@ -69,36 +137,36 @@ class MainActivity : Activity() {
         root.addView(status, matchWrap())
         detail = TextView(this).apply {
             textSize = 14f
-            setTextColor(Color.LTGRAY)
+            setTextColor(palette.secondary)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(22))
         }
         root.addView(detail, matchWrap())
 
-        addAction(root, "一直亮", Color.rgb(255, 213, 79)) {
+        addAction(root, "一直亮", true) {
             activate(KeepAlivePolicy.MODE_ALWAYS, 0L)
         }
-        addAction(root, "10 分钟", Color.WHITE) {
+        addAction(root, "10 分钟") {
             activate(KeepAlivePolicy.MODE_TIMER, 10L * 60_000L)
         }
-        addAction(root, "30 分钟", Color.WHITE) {
+        addAction(root, "30 分钟") {
             activate(KeepAlivePolicy.MODE_TIMER, 30L * 60_000L)
         }
 
         minutesInput = EditText(this).apply {
             hint = "自定义分钟数"
-            setHintTextColor(Color.GRAY)
-            setTextColor(Color.WHITE)
+            setHintTextColor(palette.hint)
+            setTextColor(palette.primary)
             textSize = 16f
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
             setPadding(dp(12), 0, dp(12), 0)
-            setBackgroundColor(Color.rgb(48, 51, 57))
+            setBackgroundColor(palette.surface)
         }
         root.addView(minutesInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(12) })
-        addAction(root, "开始定时", Color.WHITE) {
+        addAction(root, "开始定时") {
             val minutes = minutesInput.text.toString().toLongOrNull()
             if (minutes == null || minutes !in 1L..1440L) {
                 Toast.makeText(this, "请输入 1–1440 分钟", Toast.LENGTH_SHORT).show()
@@ -106,7 +174,7 @@ class MainActivity : Activity() {
                 activate(KeepAlivePolicy.MODE_TIMER, minutes * 60_000L)
             }
         }
-        addAction(root, "关闭长亮", Color.LTGRAY) {
+        addAction(root, "关闭长亮") {
             if (!Settings.System.canWrite(this)) {
                 pendingStop = true
                 requestWriteSettings(null, 0L)
@@ -116,19 +184,19 @@ class MainActivity : Activity() {
             }
         }
 
-        addAction(root, "添加桌面组件（1×1）", Color.WHITE) { pinWidget() }
+        addAction(root, "添加桌面组件（1×1）") { pinWidget() }
 
         val permission = TextView(this).apply {
             text = "首次使用需要允许修改系统设置。长亮结束或手动关闭时，会恢复原来的屏幕休眠时间。"
             textSize = 12f
-            setTextColor(Color.rgb(170, 175, 185))
+            setTextColor(palette.secondary)
             setPadding(0, dp(20), 0, dp(10))
         }
         root.addView(permission, matchWrap())
         val device = TextView(this).apply {
             text = deviceGuidance()
             textSize = 12f
-            setTextColor(Color.rgb(145, 155, 170))
+            setTextColor(palette.hint)
         }
         root.addView(device, matchWrap())
         setContentView(root)
@@ -147,11 +215,14 @@ class MainActivity : Activity() {
         Toast.makeText(this, "请长按桌面空白处，打开窗口小工具，选择长亮 1×1 组件。", Toast.LENGTH_LONG).show()
     }
 
-    private fun addAction(root: LinearLayout, label: String, textColor: Int, action: () -> Unit) {
+    private fun addAction(root: LinearLayout, label: String, highlighted: Boolean = false, action: () -> Unit) {
         val button = Button(this).apply {
             text = label
-            setTextColor(textColor)
             textSize = 16f
+            val fill = if (highlighted) palette.accent else palette.surface
+            val foreground = if (highlighted) palette.accentText else palette.primary
+            backgroundTintList = ColorStateList.valueOf(fill)
+            setTextColor(foreground)
             setOnClickListener { action() }
         }
         root.addView(button, LinearLayout.LayoutParams(
@@ -187,7 +258,7 @@ class MainActivity : Activity() {
         val mode = KeepAliveController.mode(this)
         val active = mode != KeepAlivePolicy.MODE_OFF
         status.text = if (active) "● 常亮中" else "○ 已关闭"
-        status.setTextColor(if (active) Color.rgb(255, 213, 79) else Color.LTGRAY)
+        status.setTextColor(if (active) palette.accent else palette.statusOff)
         detail.text = when (mode) {
             KeepAlivePolicy.MODE_ALWAYS -> "模式：一直亮"
             KeepAlivePolicy.MODE_TIMER -> {
