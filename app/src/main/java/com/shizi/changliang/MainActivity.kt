@@ -200,6 +200,29 @@ class MainActivity : Activity() {
             setTextColor(palette.hint)
         }
         root.addView(device, matchWrap())
+
+        val screenOffSetting = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(18), 0, 0)
+        }
+        val screenOffSwitch = android.widget.Switch(this).apply {
+            text = "熄屏自动关闭长亮"
+            textSize = 15f
+            setTextColor(palette.primary)
+            isChecked = KeepAliveController.autoStopOnScreenOff(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                KeepAliveController.setAutoStopOnScreenOff(this@MainActivity, checked)
+            }
+        }
+        screenOffSetting.addView(screenOffSwitch, matchWrap())
+        val screenOffHint = TextView(this).apply {
+            text = "开启后，按电源键熄屏或屏幕自动熄灭时，都会取消长亮；再次亮屏不会自动恢复。"
+            textSize = 12f
+            setTextColor(palette.secondary)
+            setPadding(0, dp(5), 0, 0)
+        }
+        screenOffSetting.addView(screenOffHint, matchWrap())
+        root.addView(screenOffSetting, matchWrap())
         setContentView(root)
     }
 
