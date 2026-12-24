@@ -20,28 +20,36 @@ class KeepAliveScreenService : Service() {
     }
 
     private var receiverRegistered = false
+    private var latestStartId = 0
+
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_SCREEN_OFF &&
-                KeepAlivePolicy.mustStopForScreenOff(
+            if (intent?.action != Intent.ACTION_SCREEN_OFF) return
+            if (!KeepAlivePolicy.mustStopForScreenOff(
                     isInteractive(),
                     KeepAliveController.autoStopOnScreenOff(this@KeepAliveScreenService),
                     KeepAliveController.isActive(this@KeepAliveScreenService)
                 )
-            ) {
-                KeepAliveController.stop(this@KeepAliveScreenService, stopService = false)
-                stopForegroundCompat()
-                stopSelf()
-            }
+            ) return
+
+            // Stop only the session that this service instance currently owns.
+            // stopSelfResult(startId) refuses to tear down a newer start request
+            // that arrived after this screen-off event was queued.
+            KeepAliveController.stop(this@KeepAliveScreenService, stopService = false)
+            stopForegroundCompat()
+            if (latestStartId > 0) stopSelfResult(latestStartId)
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
+
         if (!KeepAliveController.isActive(this) || !KeepAliveController.autoStopOnScreenOff(this)) {
             KeepAliveController.markScreenServiceReady(this, false)
-            stopSelf()
+            stopForegroundCompat()
+            stopSelfResult(startId)
             return START_NOT_STICKY
         }
 
@@ -50,7 +58,7 @@ class KeepAliveScreenService : Service() {
         if (!isInteractive()) {
             KeepAliveController.stop(this, stopService = false)
             stopForegroundCompat()
-            stopSelf()
+            stopSelfResult(startId)
             return START_NOT_STICKY
         }
 
@@ -85,17 +93,16 @@ class KeepAliveScreenService : Service() {
             if (!isInteractive()) {
                 KeepAliveController.stop(this, stopService = false)
                 stopForegroundCompat()
-                stopSelf()
+                stopSelfResult(startId)
                 return START_NOT_STICKY
             }
 
             KeepAliveController.markScreenServiceReady(this, true)
             START_STICKY
         } catch (_: Exception) {
-            // Never leave persisted/widget state active if service setup fails.
             KeepAliveController.stop(this, stopService = false)
             stopForegroundCompat()
-            stopSelf()
+            stopSelfResult(startId)
             START_NOT_STICKY
         }
     }
@@ -127,12 +134,12 @@ class KeepAliveScreenService : Service() {
             runCatching { unregisterReceiver(screenOffReceiver) }
             receiverRegistered = false
         }
+
+        // Do not clear the persisted session from onDestroy(). A newer widget
+        // click may already have started another session while this instance
+        // is finishing. Session state is changed only by the controller's
+        // explicit stop/expiry/screen-off paths.
         KeepAliveController.markScreenServiceReady(this, false)
-        // If the service is explicitly destroyed while active, fail closed.
-        if (KeepAliveController.isActive(this) &&
-            KeepAliveController.autoStopOnScreenOff(this)) {
-            KeepAliveController.stop(this, stopService = false)
-        }
         stopForegroundCompat()
         super.onDestroy()
     }
