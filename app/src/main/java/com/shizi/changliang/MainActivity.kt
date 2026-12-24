@@ -49,6 +49,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Migrate the earlier placeholder default without overwriting a user-selected color.
+        if (widgetAppearancePrefs.getInt("color", defaultWidgetColor) == Color.rgb(13, 43, 91)) {
+            widgetAppearancePrefs.edit().putInt("color", defaultWidgetColor).apply()
+        }
         buildScreen()
         renderState()
     }
@@ -292,7 +296,18 @@ class MainActivity : Activity() {
         ).apply { topMargin = dp(5) })
         root.addView(widgetAppearance, matchWrap())
         updateWidgetAppearance()
-        setContentView(root)    }
+        // The appearance controls are below the main actions; make the page scrollable
+        // so they remain reachable on compact phone screens.
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, android.widget.ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        setContentView(scroll)
+    }
 
     private fun widgetBackgroundColorWithAlpha(): Int {
         val color = widgetAppearancePrefs.getInt("color", defaultWidgetColor)
