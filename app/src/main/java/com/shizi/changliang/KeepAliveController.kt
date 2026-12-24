@@ -18,7 +18,6 @@ internal object KeepAliveController {
     private const val KEY_LAST_MODE = "last_mode"
     private const val KEY_LAST_DURATION = "last_duration"
     private const val KEY_AUTO_STOP_SCREEN_OFF = "auto_stop_screen_off"
-    private const val KEY_SCREEN_SERVICE_READY = "screen_service_ready"
     private const val REQUEST_ALARM = 701
     const val ACTION_REFRESH = "com.shizi.changliang.ACTION_REFRESH_OR_EXPIRE"
 
@@ -41,16 +40,11 @@ internal object KeepAliveController {
     fun autoStopOnScreenOff(context: Context): Boolean =
         prefs(context).getBoolean(KEY_AUTO_STOP_SCREEN_OFF, true)
 
-    fun markScreenServiceReady(context: Context, ready: Boolean) {
-        prefs(context).edit().putBoolean(KEY_SCREEN_SERVICE_READY, ready).apply()
-    }
-
     fun setAutoStopOnScreenOff(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_AUTO_STOP_SCREEN_OFF, enabled).apply()
         if (enabled && isActive(context)) {
             if (!startService(context)) stop(context)
         } else {
-            markScreenServiceReady(context, false)
             context.stopService(Intent(context, KeepAliveScreenService::class.java))
         }
     }
@@ -66,7 +60,6 @@ internal object KeepAliveController {
         p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt)
             .putString(KEY_LAST_MODE, mode)
             .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) durationMillis.coerceAtLeast(60_000L) else 0L)
-            .putBoolean(KEY_SCREEN_SERVICE_READY, false)
             .apply()
         applyCurrentTimeout(context)
         scheduleNext(context)
@@ -85,7 +78,6 @@ internal object KeepAliveController {
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
             true
         } catch (_: Exception) {
-            markScreenServiceReady(context, false)
             false
         }
     }
@@ -103,7 +95,6 @@ internal object KeepAliveController {
         }
         p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF).putLong(KEY_END_AT, 0L)
             .putBoolean(KEY_HAS_ORIGINAL, false)
-            .putBoolean(KEY_SCREEN_SERVICE_READY, false)
             .remove(KEY_ORIGINAL_TIMEOUT).commit()
         updateWidget(context)
         if (stopService) context.stopService(Intent(context, KeepAliveScreenService::class.java))
