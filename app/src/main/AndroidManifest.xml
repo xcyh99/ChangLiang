@@ -6,7 +6,7 @@
     <application
         android:allowBackup="true"
         android:label="长亮"
-        android:icon="@drawable/ic_bulb_on"
+        android:icon="@drawable/ic_launcher_text"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
