@@ -15,4 +15,7 @@ internal object KeepAlivePolicy {
         endAtMillis > 0L && nowMillis >= endAtMillis
 
     fun nextAlwaysRefreshAt(nowMillis: Long): Long = nowMillis + ALWAYS_REFRESH_MS
+
+    fun mustStopForScreenOff(isInteractive: Boolean, autoStopEnabled: Boolean, active: Boolean): Boolean =
+        !isInteractive && autoStopEnabled && active
 }

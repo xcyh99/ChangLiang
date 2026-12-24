@@ -18,6 +18,7 @@ internal object KeepAliveController {
     private const val KEY_LAST_MODE = "last_mode"
     private const val KEY_LAST_DURATION = "last_duration"
     private const val KEY_AUTO_STOP_SCREEN_OFF = "auto_stop_screen_off"
+    private const val KEY_SCREEN_SERVICE_READY = "screen_service_ready"
     private const val REQUEST_ALARM = 701
     const val ACTION_REFRESH = "com.shizi.changliang.ACTION_REFRESH_OR_EXPIRE"
 
@@ -40,10 +41,18 @@ internal object KeepAliveController {
     fun autoStopOnScreenOff(context: Context): Boolean =
         prefs(context).getBoolean(KEY_AUTO_STOP_SCREEN_OFF, true)
 
+    fun markScreenServiceReady(context: Context, ready: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SCREEN_SERVICE_READY, ready).apply()
+    }
+
     fun setAutoStopOnScreenOff(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_AUTO_STOP_SCREEN_OFF, enabled).apply()
-        if (enabled && isActive(context)) startService(context)
-        else context.stopService(Intent(context, KeepAliveScreenService::class.java))
+        if (enabled && isActive(context)) {
+            if (!startService(context)) stop(context)
+        } else {
+            markScreenServiceReady(context, false)
+            context.stopService(Intent(context, KeepAliveScreenService::class.java))
+        }
     }
 
     fun start(context: Context, mode: String, durationMillis: Long = 0L): Boolean {
@@ -57,27 +66,30 @@ internal object KeepAliveController {
         p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt)
             .putString(KEY_LAST_MODE, mode)
             .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) durationMillis.coerceAtLeast(60_000L) else 0L)
+            .putBoolean(KEY_SCREEN_SERVICE_READY, false)
             .apply()
         applyCurrentTimeout(context)
         scheduleNext(context)
-        startService(context)
+        if (autoStopOnScreenOff(context) && !startService(context)) {
+            stop(context)
+            return false
+        }
         updateWidget(context)
         return true
     }
 
-    private fun startService(context: Context) {
-        if (!autoStopOnScreenOff(context) || !isActive(context)) return
+    private fun startService(context: Context): Boolean {
+        if (!autoStopOnScreenOff(context) || !isActive(context)) return true
         val intent = Intent(context, KeepAliveScreenService::class.java).setAction(KeepAliveScreenService.ACTION_START)
-        try {
+        return try {
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
-        } catch (_: Exception) { }
+            true
+        } catch (_: Exception) {
+            markScreenServiceReady(context, false)
+            false
+        }
     }
 
-    /**
-     * Always clear the app's active state, even if Android no longer grants
-     * WRITE_SETTINGS. Restoring the system timeout is best-effort; it must
-     * never prevent the app/widget from reflecting that keep-awake is OFF.
-     */
     fun stop(context: Context, stopService: Boolean = true): Boolean {
         cancelAlarm(context)
         val p = prefs(context)
@@ -90,7 +102,9 @@ internal object KeepAliveController {
             }.getOrDefault(false)
         }
         p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF).putLong(KEY_END_AT, 0L)
-            .putBoolean(KEY_HAS_ORIGINAL, false).remove(KEY_ORIGINAL_TIMEOUT).commit()
+            .putBoolean(KEY_HAS_ORIGINAL, false)
+            .putBoolean(KEY_SCREEN_SERVICE_READY, false)
+            .remove(KEY_ORIGINAL_TIMEOUT).commit()
         updateWidget(context)
         if (stopService) context.stopService(Intent(context, KeepAliveScreenService::class.java))
         return timeoutRestored
@@ -98,15 +112,25 @@ internal object KeepAliveController {
 
     fun refreshOrExpire(context: Context) {
         val currentMode = mode(context)
-        if (currentMode == KeepAlivePolicy.MODE_OFF) { updateWidget(context); return }
-        if (!Settings.System.canWrite(context)) { updateWidget(context); return }
+        if (currentMode == KeepAlivePolicy.MODE_OFF) {
+            updateWidget(context)
+            return
+        }
+        if (!Settings.System.canWrite(context)) {
+            updateWidget(context)
+            return
+        }
         if (currentMode == KeepAlivePolicy.MODE_TIMER &&
             KeepAlivePolicy.isExpired(endAt(context), System.currentTimeMillis())) {
-            stop(context); return
+            stop(context)
+            return
         }
         applyCurrentTimeout(context)
         scheduleNext(context)
-        startService(context)
+        if (autoStopOnScreenOff(context) && !startService(context)) {
+            stop(context)
+            return
+        }
         updateWidget(context)
     }
 
@@ -121,11 +145,7 @@ internal object KeepAliveController {
             }
             else -> original
         }
-        Settings.System.putInt(
-            context.contentResolver,
-            Settings.System.SCREEN_OFF_TIMEOUT,
-            timeout
-        )
+        Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, timeout)
     }
 
     private fun scheduleNext(context: Context) {

@@ -10,8 +10,8 @@ android {
         applicationId = "com.shizi.changliang"
         minSdk = 23
         targetSdk = 35
-        versionCode = 105
-        versionName = "2.5"
+        versionCode = 106
+        versionName = "2.6"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -19,10 +19,8 @@ android {
     }
     buildTypes {
         release {
-            // R8 removes unused code and optimizes the small standalone APK.
             isMinifyEnabled = true
             isShrinkResources = true
-            // Keep release artifacts installable for this test/distribution workflow.
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
