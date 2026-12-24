@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private var pendingMode: String? = null
     private var pendingDuration: Long = 0L
     private var pendingStop: Boolean = false
+    private val actionButtons = linkedMapOf<String, Button>()
 
     private data class Palette(
         val background: Int,
@@ -143,13 +144,13 @@ class MainActivity : Activity() {
         }
         root.addView(detail, matchWrap())
 
-        addAction(root, "一直亮", true) {
+        addAction(root, "一直亮", "always") {
             activate(KeepAlivePolicy.MODE_ALWAYS, 0L)
         }
-        addAction(root, "10 分钟") {
+        addAction(root, "10 分钟", "10m") {
             activate(KeepAlivePolicy.MODE_TIMER, 10L * 60_000L)
         }
-        addAction(root, "30 分钟") {
+        addAction(root, "30 分钟", "30m") {
             activate(KeepAlivePolicy.MODE_TIMER, 30L * 60_000L)
         }
 
@@ -166,7 +167,7 @@ class MainActivity : Activity() {
         root.addView(minutesInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(12) })
-        addAction(root, "开始定时") {
+        addAction(root, "开始定时", "custom") {
             val minutes = minutesInput.text.toString().toLongOrNull()
             if (minutes == null || minutes !in 1L..1440L) {
                 Toast.makeText(this, "请输入 1–1440 分钟", Toast.LENGTH_SHORT).show()
@@ -174,7 +175,7 @@ class MainActivity : Activity() {
                 activate(KeepAlivePolicy.MODE_TIMER, minutes * 60_000L)
             }
         }
-        addAction(root, "关闭长亮") {
+        addAction(root, "关闭长亮", "off") {
             if (!Settings.System.canWrite(this)) {
                 pendingStop = true
                 requestWriteSettings(null, 0L)
@@ -215,19 +216,37 @@ class MainActivity : Activity() {
         Toast.makeText(this, "请长按桌面空白处，打开窗口小工具，选择长亮 1×1 组件。", Toast.LENGTH_LONG).show()
     }
 
-    private fun addAction(root: LinearLayout, label: String, highlighted: Boolean = false, action: () -> Unit) {
+    private fun addAction(root: LinearLayout, label: String, selectionKey: String? = null, action: () -> Unit) {
         val button = Button(this).apply {
             text = label
             textSize = 16f
-            val fill = if (highlighted) palette.accent else palette.surface
-            val foreground = if (highlighted) palette.accentText else palette.primary
-            backgroundTintList = ColorStateList.valueOf(fill)
-            setTextColor(foreground)
+            backgroundTintList = ColorStateList.valueOf(palette.surface)
+            setTextColor(palette.primary)
             setOnClickListener { action() }
         }
+        if (selectionKey != null) actionButtons[selectionKey] = button
         root.addView(button, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(7) })
+    }
+
+    private fun updateActionSelection(mode: String) {
+        val selected = when (mode) {
+            KeepAlivePolicy.MODE_ALWAYS -> "always"
+            KeepAlivePolicy.MODE_TIMER -> when (KeepAliveController.lastDurationMillis(this)) {
+                10L * 60_000L -> "10m"
+                30L * 60_000L -> "30m"
+                else -> "custom"
+            }
+            else -> "off"
+        }
+        actionButtons.forEach { (key, button) ->
+            val isSelected = key == selected
+            button.backgroundTintList = ColorStateList.valueOf(
+                if (isSelected) palette.accent else palette.surface
+            )
+            button.setTextColor(if (isSelected) palette.accentText else palette.primary)
+        }
     }
 
     private fun activate(mode: String, duration: Long) {
@@ -258,7 +277,7 @@ class MainActivity : Activity() {
         val mode = KeepAliveController.mode(this)
         val active = mode != KeepAlivePolicy.MODE_OFF
         status.text = if (active) "● 常亮中" else "○ 已关闭"
-        status.setTextColor(if (active) palette.accent else palette.statusOff)
+        status.setTextColor(if (active) palette.primary else palette.statusOff)
         detail.text = when (mode) {
             KeepAlivePolicy.MODE_ALWAYS -> "模式：一直亮"
             KeepAlivePolicy.MODE_TIMER -> {
@@ -268,6 +287,7 @@ class MainActivity : Activity() {
             }
             else -> if (Settings.System.canWrite(this)) "当前未开启" else "请先授权修改系统设置"
         }
+        updateActionSelection(mode)
         KeepAliveController.updateWidget(this)
     }
 
