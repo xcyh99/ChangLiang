@@ -302,7 +302,7 @@ class MainActivity : Activity() {
         val scroll = android.widget.ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(root, android.widget.ScrollView.LayoutParams(
+            addView(root, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ))
@@ -338,7 +338,13 @@ class MainActivity : Activity() {
             addView(picker)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("选择桌面组件颜色")
+            .setCustomTitle(TextView(this).apply {
+                text = "选择桌面组件颜色"
+                textSize = 20f
+                setTextColor(palette.primary)
+                setPadding(dp(20), dp(16), dp(20), dp(8))
+                setBackgroundColor(palette.background)
+            })
             .setView(dialogContent)
             .setNegativeButton("取消", null)
             .setPositiveButton("确定") { _, _ ->
@@ -348,7 +354,6 @@ class MainActivity : Activity() {
             .create()
         dialog.setOnShowListener {
             dialog.window?.setBackgroundDrawable(ColorDrawable(palette.background))
-            dialog.findViewById<TextView>(android.R.id.alertTitle)?.setTextColor(palette.primary)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
                 setTextColor(palette.accent)
                 backgroundTintList = ColorStateList.valueOf(palette.background)
