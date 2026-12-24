@@ -19,7 +19,17 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 if (KeepAliveController.isActive(context)) {
                     KeepAliveController.stop(context)
                 } else {
-                    KeepAliveController.start(context, KeepAlivePolicy.MODE_ALWAYS)
+                    val lastMode = KeepAliveController.lastMode(context)
+                    val lastDuration = KeepAliveController.lastDurationMillis(context)
+                    if (lastMode == KeepAlivePolicy.MODE_TIMER) {
+                        KeepAliveController.start(
+                            context,
+                            KeepAlivePolicy.MODE_TIMER,
+                            lastDuration.coerceAtLeast(60_000L)
+                        )
+                    } else {
+                        KeepAliveController.start(context, KeepAlivePolicy.MODE_ALWAYS)
+                    }
                 }
             }
         }
