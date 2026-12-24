@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -329,20 +330,35 @@ class MainActivity : Activity() {
                 Color.red(color), Color.green(color), Color.blue(color)
             ))
         }.apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190)) }
-        AlertDialog.Builder(this)
+        val dialogContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+            setBackgroundColor(palette.background)
+            addView(dialogPreview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
+            addView(picker)
+        }
+        val dialog = AlertDialog.Builder(this)
             .setTitle("选择桌面组件颜色")
-            .setView(LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), dp(12), dp(20), dp(4))
-                addView(dialogPreview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
-                addView(picker)
-            })
+            .setView(dialogContent)
             .setNegativeButton("取消", null)
             .setPositiveButton("确定") { _, _ ->
                 widgetAppearancePrefs.edit().putInt("color", picker.selectedColor()).apply()
                 updateWidgetAppearance()
             }
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(ColorDrawable(palette.background))
+            dialog.findViewById<TextView>(android.R.id.alertTitle)?.setTextColor(palette.primary)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.apply {
+                setTextColor(palette.accent)
+                backgroundTintList = ColorStateList.valueOf(palette.background)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply {
+                setTextColor(palette.secondary)
+                backgroundTintList = ColorStateList.valueOf(palette.background)
+            }
+        }
+        dialog.show()
     }
 
     private fun updateWidgetAppearance() {
