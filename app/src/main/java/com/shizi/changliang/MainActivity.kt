@@ -295,7 +295,7 @@ class MainActivity : Activity() {
         updateBackgroundAppearance()
         val scroll = android.widget.ScrollView(this).apply {
             isFillViewport = true
-            addView(root, android.widget.ScrollView.LayoutParams(
+            addView(root, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
