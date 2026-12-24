@@ -32,7 +32,7 @@ jobs:
           echo "Release APK size:"
           du -h dist/ChangLiang_2.1-release.apk
           echo "Source ZIP size:"
-          du -h dist/ChangLiang_1.0_Source.zip
+          du -h dist/ChangLiang_2.1_Source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ChangLiang_2.1_Release
