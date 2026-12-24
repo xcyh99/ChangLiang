@@ -6,6 +6,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.widget.RemoteViews
 
 class KeepAliveWidgetProvider : AppWidgetProvider() {
@@ -18,6 +22,20 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private fun createRoundedBackground(context: Context, color: Int): Bitmap {
+            val size = (72f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            val radius = 14f * context.resources.displayMetrics.density
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                style = Paint.Style.FILL
+            }
+            val bounds = RectF(0f, 0f, size.toFloat(), size.toFloat())
+            canvas.drawRoundRect(bounds, radius, radius, paint)
+            return bitmap
+        }
+
         fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val mode = KeepAliveController.mode(context)
             val active = mode != KeepAlivePolicy.MODE_OFF
@@ -42,7 +60,7 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
                 Color.green(backgroundColor),
                 Color.blue(backgroundColor)
             )
-            views.setInt(R.id.widget_root, "setBackgroundColor", widgetBackground)
+            views.setImageViewBitmap(R.id.widget_background, createRoundedBackground(context, widgetBackground))
             views.setImageViewResource(
                 R.id.widget_bulb,
                 if (active) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off
