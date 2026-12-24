@@ -20,16 +20,15 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildTypes {
         release {
-            isMinifyEnabled = false
-            val ks = System.getenv("LOOP_KEY_STORE")
-            if (!ks.isNullOrBlank()) {
-                signingConfig = signingConfigs.create("release") {
-                    storeFile = file(ks)
-                    storePassword = System.getenv("LOOP_STORE_PASSWORD")
-                    keyAlias = System.getenv("LOOP_KEY_ALIAS")
-                    keyPassword = System.getenv("LOOP_KEY_PASSWORD")
-                }
-            }
+            // R8 removes unused code and optimizes the small standalone APK.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Keep release artifacts installable for this test/distribution workflow.
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
