@@ -73,21 +73,27 @@ internal object KeepAliveController {
         } catch (_: Exception) { }
     }
 
+    /**
+     * Always clear the app's active state, even if Android no longer grants
+     * WRITE_SETTINGS. Restoring the system timeout is best-effort; it must
+     * never prevent the app/widget from reflecting that keep-awake is OFF.
+     */
     fun stop(context: Context, stopService: Boolean = true): Boolean {
         cancelAlarm(context)
         val p = prefs(context)
         val hasOriginal = p.getBoolean(KEY_HAS_ORIGINAL, false)
-        if (hasOriginal) {
-            if (!Settings.System.canWrite(context)) return false
+        var timeoutRestored = !hasOriginal
+        if (hasOriginal && Settings.System.canWrite(context)) {
             val original = p.getInt(KEY_ORIGINAL_TIMEOUT, 30_000).coerceAtLeast(1)
-            val restored = Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, original)
-            if (!restored) return false
+            timeoutRestored = runCatching {
+                Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, original)
+            }.getOrDefault(false)
         }
         p.edit().putString(KEY_MODE, KeepAlivePolicy.MODE_OFF).putLong(KEY_END_AT, 0L)
-            .putBoolean(KEY_HAS_ORIGINAL, false).remove(KEY_ORIGINAL_TIMEOUT).apply()
+            .putBoolean(KEY_HAS_ORIGINAL, false).remove(KEY_ORIGINAL_TIMEOUT).commit()
         updateWidget(context)
         if (stopService) context.stopService(Intent(context, KeepAliveScreenService::class.java))
-        return true
+        return timeoutRestored
     }
 
     fun refreshOrExpire(context: Context) {
