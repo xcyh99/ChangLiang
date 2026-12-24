@@ -293,19 +293,33 @@ class MainActivity : Activity() {
         appearance.addView(resetColor, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(5) })
         root.addView(appearance, matchWrap())
         updateBackgroundAppearance()
-        setContentView(root)
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            addView(root, android.widget.ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        setContentView(scroll)
     }
 
     private fun showBackgroundColorPicker() {
         val initial = backgroundPrefs.getInt("color", defaultBackgroundColor)
+        val dialogPreview = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(7).toFloat()
+                setColor(initial)
+            }
+        }
         val picker = ColorPickerView(this, initial) { color ->
-            (colorPreview.background as? android.graphics.drawable.GradientDrawable)?.setColor(color)
+            (dialogPreview.background as? android.graphics.drawable.GradientDrawable)?.setColor(color)
         }.apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190)) }
         AlertDialog.Builder(this)
             .setTitle("选择背景颜色")
             .setView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(20), dp(12), dp(20), dp(4))
+                addView(dialogPreview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)))
                 addView(picker)
             })
             .setNegativeButton("取消", null)
