@@ -25,11 +25,10 @@ class MainActivity : Activity() {
     private lateinit var detail: TextView
     private lateinit var minutesInput: EditText
     private lateinit var palette: Palette
-    private lateinit var rootLayout: LinearLayout
-    private lateinit var opacityLabel: TextView
-    private lateinit var colorPreview: View
-    private val backgroundPrefs by lazy { getSharedPreferences("background_appearance", MODE_PRIVATE) }
-    private val defaultBackgroundColor = Color.rgb(13, 43, 91)
+    private lateinit var widgetOpacityLabel: TextView
+    private lateinit var widgetColorPreview: View
+    private val widgetAppearancePrefs by lazy { getSharedPreferences("widget_appearance", MODE_PRIVATE) }
+    private val defaultWidgetColor = Color.rgb(13, 43, 91)
     private var pendingMode: String? = null
     private var pendingDuration: Long = 0L
     private var pendingStop: Boolean = false
@@ -130,7 +129,6 @@ class MainActivity : Activity() {
             setPadding(dp(22), dp(26), dp(22), dp(20))
             setBackgroundColor(palette.background)
         }
-        rootLayout = root
         val title = TextView(this).apply {
             text = "长亮"
             textSize = 28f
@@ -232,90 +230,92 @@ class MainActivity : Activity() {
         screenOffSetting.addView(screenOffHint, matchWrap())
         root.addView(screenOffSetting, matchWrap())
 
-        // Background appearance controls are appended at the very bottom.
-        val appearance = LinearLayout(this).apply {
+        // Desktop widget appearance settings (not the app screen background).
+        val widgetAppearance = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(22), 0, dp(8))
         }
-        val appearanceTitle = TextView(this).apply {
-            text = "背景底色"
+        val widgetAppearanceTitle = TextView(this).apply {
+            text = "桌面组件底色"
             textSize = 16f
             setTextColor(palette.primary)
         }
-        appearance.addView(appearanceTitle, matchWrap())
-        colorPreview = View(this).apply {
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = dp(8).toFloat()
-                setColor(backgroundPrefs.getInt("color", defaultBackgroundColor))
-                setStroke(dp(1), palette.border)
-            }
+        widgetAppearance.addView(widgetAppearanceTitle, matchWrap())
+        widgetColorPreview = View(this).apply {
+            setBackgroundColor(widgetBackgroundColorWithAlpha())
         }
-        appearance.addView(colorPreview, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply { topMargin = dp(9) })
-        val chooseColor = Button(this).apply {
-            text = "选择背景颜色"
+        widgetAppearance.addView(widgetColorPreview, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
+        ).apply { topMargin = dp(9) })
+        val chooseWidgetColor = Button(this).apply {
+            text = "选择组件颜色"
             textSize = 14f
             backgroundTintList = ColorStateList.valueOf(palette.surface)
             setTextColor(palette.primary)
-            setOnClickListener { showBackgroundColorPicker() }
+            setOnClickListener { showWidgetColorPicker() }
         }
-        appearance.addView(chooseColor, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(7) })
-        opacityLabel = TextView(this).apply {
+        widgetAppearance.addView(chooseWidgetColor, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+        ).apply { topMargin = dp(7) })
+        widgetOpacityLabel = TextView(this).apply {
             textSize = 13f
             setTextColor(palette.secondary)
             setPadding(0, dp(9), 0, dp(3))
         }
-        appearance.addView(opacityLabel, matchWrap())
-        val opacitySeek = SeekBar(this).apply {
+        widgetAppearance.addView(widgetOpacityLabel, matchWrap())
+        val widgetOpacitySeek = SeekBar(this).apply {
             max = 100
-            progress = backgroundPrefs.getInt("opacity", 80).coerceIn(0, 100)
+            progress = widgetAppearancePrefs.getInt("opacity", 80).coerceIn(0, 100)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    backgroundPrefs.edit().putInt("opacity", progress).apply()
-                    updateBackgroundAppearance()
+                    widgetAppearancePrefs.edit().putInt("opacity", progress).apply()
+                    updateWidgetAppearance()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
             })
         }
-        appearance.addView(opacitySeek, matchWrap())
-        val resetColor = Button(this).apply {
+        widgetAppearance.addView(widgetOpacitySeek, matchWrap())
+        val resetWidgetColor = Button(this).apply {
             text = "恢复默认颜色"
             textSize = 14f
             backgroundTintList = ColorStateList.valueOf(palette.surface)
             setTextColor(palette.primary)
             setOnClickListener {
-                backgroundPrefs.edit().putInt("color", defaultBackgroundColor).putInt("opacity", 80).apply()
-                opacitySeek.progress = 80
-                updateBackgroundAppearance()
+                widgetAppearancePrefs.edit().putInt("color", defaultWidgetColor).putInt("opacity", 80).apply()
+                widgetOpacitySeek.progress = 80
+                updateWidgetAppearance()
             }
         }
-        appearance.addView(resetColor, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(5) })
-        root.addView(appearance, matchWrap())
-        updateBackgroundAppearance()
-        val scroll = android.widget.ScrollView(this).apply {
-            isFillViewport = true
-            addView(root, ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-        }
-        setContentView(scroll)
+        widgetAppearance.addView(resetWidgetColor, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+        ).apply { topMargin = dp(5) })
+        root.addView(widgetAppearance, matchWrap())
+        updateWidgetAppearance()
+        setContentView(root)    }
+
+    private fun widgetBackgroundColorWithAlpha(): Int {
+        val color = widgetAppearancePrefs.getInt("color", defaultWidgetColor)
+        val opacity = widgetAppearancePrefs.getInt("opacity", 80).coerceIn(0, 100)
+        return Color.argb((opacity * 255 / 100), Color.red(color), Color.green(color), Color.blue(color))
     }
 
-    private fun showBackgroundColorPicker() {
-        val initial = backgroundPrefs.getInt("color", defaultBackgroundColor)
+    private fun showWidgetColorPicker() {
+        val initial = widgetAppearancePrefs.getInt("color", defaultWidgetColor)
         val dialogPreview = View(this).apply {
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = dp(7).toFloat()
-                setColor(initial)
-            }
+            setBackgroundColor(Color.argb(
+                widgetAppearancePrefs.getInt("opacity", 80).coerceIn(0, 100) * 255 / 100,
+                Color.red(initial), Color.green(initial), Color.blue(initial)
+            ))
         }
         val picker = ColorPickerView(this, initial) { color ->
-            (dialogPreview.background as? android.graphics.drawable.GradientDrawable)?.setColor(color)
+            dialogPreview.setBackgroundColor(Color.argb(
+                widgetAppearancePrefs.getInt("opacity", 80).coerceIn(0, 100) * 255 / 100,
+                Color.red(color), Color.green(color), Color.blue(color)
+            ))
         }.apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190)) }
         AlertDialog.Builder(this)
-            .setTitle("选择背景颜色")
+            .setTitle("选择桌面组件颜色")
             .setView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(20), dp(12), dp(20), dp(4))
@@ -324,25 +324,18 @@ class MainActivity : Activity() {
             })
             .setNegativeButton("取消", null)
             .setPositiveButton("确定") { _, _ ->
-                backgroundPrefs.edit().putInt("color", picker.selectedColor()).apply()
-                updateBackgroundAppearance()
+                widgetAppearancePrefs.edit().putInt("color", picker.selectedColor()).apply()
+                updateWidgetAppearance()
             }
             .show()
     }
 
-    private fun updateBackgroundAppearance() {
-        if (!::rootLayout.isInitialized) return
-        val color = backgroundPrefs.getInt("color", defaultBackgroundColor)
-        val opacity = backgroundPrefs.getInt("opacity", 80).coerceIn(0, 100)
-        val fraction = opacity / 100f
-        val blended = Color.rgb(
-            (Color.red(palette.background) * (1f - fraction) + Color.red(color) * fraction).toInt(),
-            (Color.green(palette.background) * (1f - fraction) + Color.green(color) * fraction).toInt(),
-            (Color.blue(palette.background) * (1f - fraction) + Color.blue(color) * fraction).toInt()
-        )
-        rootLayout.setBackgroundColor(blended)
-        if (::opacityLabel.isInitialized) opacityLabel.text = "透明度：$opacity%"
-        if (::colorPreview.isInitialized) (colorPreview.background as? android.graphics.drawable.GradientDrawable)?.setColor(color)
+    private fun updateWidgetAppearance() {
+        if (::widgetOpacityLabel.isInitialized) {
+            widgetOpacityLabel.text = "透明度：${widgetAppearancePrefs.getInt("opacity", 80).coerceIn(0, 100)}%"
+        }
+        if (::widgetColorPreview.isInitialized) widgetColorPreview.setBackgroundColor(widgetBackgroundColorWithAlpha())
+        KeepAliveController.updateWidget(this)
     }
     private fun pinWidget() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
