@@ -22,18 +22,14 @@ class KeepAlivePolicyTest {
     }
 
     @Test fun screenOffStopsAnActiveSessionWhenPolicyIsEnabled() {
-        assertTrue(KeepAlivePolicy.mustStopForScreenOff(false, true, true))
-    }
-
-    @Test fun screenOffDoesNotStopWhenDisplayIsStillInteractive() {
-        assertFalse(KeepAlivePolicy.mustStopForScreenOff(true, true, true))
+        assertTrue(KeepAlivePolicy.shouldStopForScreenOff(true, true))
     }
 
     @Test fun screenOffDoesNotStopWhenPolicyIsDisabled() {
-        assertFalse(KeepAlivePolicy.mustStopForScreenOff(false, false, true))
+        assertFalse(KeepAlivePolicy.shouldStopForScreenOff(false, true))
     }
 
     @Test fun screenOffDoesNotStopAnAlreadyInactiveSession() {
-        assertFalse(KeepAlivePolicy.mustStopForScreenOff(false, true, false))
+        assertFalse(KeepAlivePolicy.shouldStopForScreenOff(true, false))
     }
 }
