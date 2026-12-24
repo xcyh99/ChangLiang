@@ -22,7 +22,7 @@
         android:singleLine="true"
         android:text="已关闭"
         android:textColor="#FF9E9E9E"
-        android:textSize="10sp"
+        android:textSize="11sp"
         android:textStyle="bold"
         android:includeFontPadding="false" />
     <TextView
