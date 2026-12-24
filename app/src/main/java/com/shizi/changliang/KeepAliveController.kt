@@ -46,6 +46,7 @@ internal object KeepAliveController {
         p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt).apply()
         applyCurrentTimeout(context)
         scheduleNext(context)
+        startMonitor(context)
         updateWidget(context)
         return true
     }
@@ -68,6 +69,7 @@ internal object KeepAliveController {
             .putLong(KEY_END_AT, 0L)
             .putBoolean(KEY_HAS_ORIGINAL, false)
             .remove(KEY_ORIGINAL_TIMEOUT).apply()
+        context.stopService(Intent(context, ScreenMonitorService::class.java))
         updateWidget(context)
         return true
     }
@@ -89,7 +91,18 @@ internal object KeepAliveController {
         }
         applyCurrentTimeout(context)
         scheduleNext(context)
+        startMonitor(context)
         updateWidget(context)
+    }
+
+    private fun startMonitor(context: Context) {
+        val intent = Intent(context, ScreenMonitorService::class.java)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+            else context.startService(intent)
+        } catch (_: RuntimeException) {
+            // Some vendor power policies can block background service starts; the expiry alarm remains scheduled.
+        }
     }
 
     private fun applyCurrentTimeout(context: Context) {
