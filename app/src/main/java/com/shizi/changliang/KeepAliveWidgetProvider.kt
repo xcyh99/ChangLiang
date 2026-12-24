@@ -100,8 +100,11 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
                     .toInt().coerceAtLeast(0)
                 val verticalInsetPx = (((cellHeightDp - panelSideDp) / 2f) * density)
                     .toInt().coerceAtLeast(0)
-                val scale = panelSideDp / REFERENCE_CELL_DP
-                val textSizeSp = REFERENCE_TEXT_SP * scale
+                // Bulb follows the full widget scale; text follows only half of the scale change.
+                // Example: bulb 2x => text 1.5x; bulb 0.8x => text 0.9x.
+                val bulbScale = panelSideDp / REFERENCE_CELL_DP
+                val textScale = 1f + (bulbScale - 1f) * 0.5f
+                val textSizeSp = REFERENCE_TEXT_SP * textScale
 
                 val views = RemoteViews(context.packageName, R.layout.widget_keep_alive)
                 views.setViewPadding(
