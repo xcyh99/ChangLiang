@@ -38,7 +38,12 @@ class KeepAliveScreenService : Service() {
             return START_NOT_STICKY
         }
         createNotificationChannel()
-        val notification = Notification.Builder(this, CHANNEL_ID)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL_ID)
+            else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(this)
+            }
+        val notification = builder
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("长亮已开启")
             .setContentText("熄屏时自动关闭长亮")
