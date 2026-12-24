@@ -28,7 +28,7 @@ class MainActivity : Activity() {
     private lateinit var widgetOpacityLabel: TextView
     private lateinit var widgetColorPreview: View
     private val widgetAppearancePrefs by lazy { getSharedPreferences("widget_appearance", MODE_PRIVATE) }
-    private val defaultWidgetColor = Color.rgb(13, 43, 91)
+    private val defaultWidgetColor = Color.rgb(8, 15, 27)
     private var pendingMode: String? = null
     private var pendingDuration: Long = 0L
     private var pendingStop: Boolean = false
