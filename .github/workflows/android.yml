@@ -9,6 +9,7 @@ on:
       - 2.1-background-color
       - 2.6-screen-off-reliability
       - 2.7-widget-repeat-screen-off
+      - 2.8-simple-screen-off
 
 jobs:
   build:
@@ -29,15 +30,15 @@ jobs:
       - name: Package and report APK size
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ChangLiang_2.7-release.apk
-          zip -r dist/ChangLiang_2.7_Source.zip app README.md settings.gradle.kts build.gradle.kts gradle.properties
+          cp app/build/outputs/apk/release/app-release.apk dist/ChangLiang_2.8-release.apk
+          zip -r dist/ChangLiang_2.8_Source.zip app README.md settings.gradle.kts build.gradle.kts gradle.properties
           echo "Release APK size:"
-          du -h dist/ChangLiang_2.7-release.apk
+          du -h dist/ChangLiang_2.8-release.apk
           echo "Source ZIP size:"
-          du -h dist/ChangLiang_2.7_Source.zip
+          du -h dist/ChangLiang_2.8_Source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: ChangLiang_2.7_Release
+          name: ChangLiang_2.8_Release
           path: dist/*
           if-no-files-found: error
           retention-days: 30
