@@ -320,7 +320,12 @@ class MainActivity : Activity() {
         if (!::rootLayout.isInitialized) return
         val color = backgroundPrefs.getInt("color", defaultBackgroundColor)
         val opacity = backgroundPrefs.getInt("opacity", 80).coerceIn(0, 100)
-        val blended = androidx.core.graphics.ColorUtils.blendARGB(palette.background, color, opacity / 100f)
+        val fraction = opacity / 100f
+        val blended = Color.rgb(
+            (Color.red(palette.background) * (1f - fraction) + Color.red(color) * fraction).toInt(),
+            (Color.green(palette.background) * (1f - fraction) + Color.green(color) * fraction).toInt(),
+            (Color.blue(palette.background) * (1f - fraction) + Color.blue(color) * fraction).toInt()
+        )
         rootLayout.setBackgroundColor(blended)
         if (::opacityLabel.isInitialized) opacityLabel.text = "透明度：$opacity%"
         if (::colorPreview.isInitialized) (colorPreview.background as? android.graphics.drawable.GradientDrawable)?.setColor(color)
