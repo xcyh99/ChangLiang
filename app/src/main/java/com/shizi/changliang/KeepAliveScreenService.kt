@@ -82,6 +82,12 @@ class KeepAliveScreenService : Service() {
             runCatching { unregisterReceiver(screenOffReceiver) }
             receiverRegistered = false
         }
+        // Fail safe: if Android explicitly destroys the service while auto-stop is
+        // enabled, do not leave the system timeout overridden or the widget selected.
+        if (KeepAliveController.isActive(this) &&
+            KeepAliveController.autoStopOnScreenOff(this)) {
+            KeepAliveController.stop(this, stopService = false)
+        }
         stopForegroundCompat()
         super.onDestroy()
     }
