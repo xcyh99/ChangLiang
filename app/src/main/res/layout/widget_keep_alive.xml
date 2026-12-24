@@ -6,9 +6,8 @@
     android:background="@android:color/transparent">
 
     <FrameLayout
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:layout_gravity="center">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <ImageView
             android:id="@+id/widget_background"
@@ -26,8 +25,9 @@
 
             <ImageView
                 android:id="@+id/widget_bulb"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_bulb_off"
                 android:contentDescription="长亮开关" />
