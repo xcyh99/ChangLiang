@@ -27,15 +27,15 @@ jobs:
       - name: Package and report APK size
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/ChangLiang_2.3-release.apk
-          zip -r dist/ChangLiang_2.3_Source.zip app README.md settings.gradle.kts build.gradle.kts gradle.properties
+          cp app/build/outputs/apk/release/app-release.apk dist/ChangLiang_2.4-release.apk
+          zip -r dist/ChangLiang_2.4_Source.zip app README.md settings.gradle.kts build.gradle.kts gradle.properties
           echo "Release APK size:"
-          du -h dist/ChangLiang_2.3-release.apk
+          du -h dist/ChangLiang_2.4-release.apk
           echo "Source ZIP size:"
-          du -h dist/ChangLiang_2.3_Source.zip
+          du -h dist/ChangLiang_2.4_Source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: ChangLiang_2.3_Release
+          name: ChangLiang_2.4_Release
           path: dist/*
           if-no-files-found: error
           retention-days: 30
