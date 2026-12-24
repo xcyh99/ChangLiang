@@ -42,8 +42,8 @@ internal object KeepAliveController {
 
     fun setAutoStopOnScreenOff(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_AUTO_STOP_SCREEN_OFF, enabled).apply()
-        if (enabled && isActive(context)) registerScreenOffReceiver(context)
-        else unregisterScreenOffReceiver(context)
+        if (enabled && isActive(context)) startService(context)
+        else context.stopService(Intent(context, KeepAliveScreenService::class.java))
     }
 
     fun start(context: Context, mode: String, durationMillis: Long = 0L): Boolean {
