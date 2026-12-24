@@ -15,6 +15,8 @@ internal object KeepAliveController {
     private const val KEY_END_AT = "end_at"
     private const val KEY_ORIGINAL_TIMEOUT = "original_timeout"
     private const val KEY_HAS_ORIGINAL = "has_original"
+    private const val KEY_LAST_MODE = "last_mode"
+    private const val KEY_LAST_DURATION = "last_duration"
     private const val REQUEST_ALARM = 701
     const val ACTION_REFRESH = "com.shizi.changliang.ACTION_REFRESH_OR_EXPIRE"
 
@@ -25,6 +27,12 @@ internal object KeepAliveController {
         prefs(context).getString(KEY_MODE, KeepAlivePolicy.MODE_OFF) ?: KeepAlivePolicy.MODE_OFF
 
     fun endAt(context: Context): Long = prefs(context).getLong(KEY_END_AT, 0L)
+
+    fun lastMode(context: Context): String =
+        prefs(context).getString(KEY_LAST_MODE, KeepAlivePolicy.MODE_ALWAYS) ?: KeepAlivePolicy.MODE_ALWAYS
+
+    fun lastDurationMillis(context: Context): Long =
+        prefs(context).getLong(KEY_LAST_DURATION, 0L)
 
     fun isActive(context: Context): Boolean = mode(context) != KeepAlivePolicy.MODE_OFF
 
@@ -43,7 +51,10 @@ internal object KeepAliveController {
         val endAt = if (mode == KeepAlivePolicy.MODE_TIMER) {
             System.currentTimeMillis() + durationMillis.coerceAtLeast(60_000L)
         } else 0L
-        p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt).apply()
+        p.edit().putString(KEY_MODE, mode).putLong(KEY_END_AT, endAt)
+            .putString(KEY_LAST_MODE, mode)
+            .putLong(KEY_LAST_DURATION, if (mode == KeepAlivePolicy.MODE_TIMER) durationMillis.coerceAtLeast(60_000L) else 0L)
+            .apply()
         applyCurrentTimeout(context)
         scheduleNext(context)
         updateWidget(context)
