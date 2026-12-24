@@ -32,9 +32,11 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        // Recalculate all visual dimensions from the launcher's reported 1x1 cell size.
+        // The bulb ImageView and both text rows share the same available width.
+        // Text size is derived from that bulb width, with half the bulb's scale change.
         private const val REFERENCE_CELL_DP = 72f
         private const val CONTENT_RATIO = 0.90f
+        private const val REFERENCE_BULB_WIDTH_DP = REFERENCE_CELL_DP * CONTENT_RATIO
         private const val REFERENCE_TEXT_SP = 14f
         private const val REFERENCE_CORNER_DP = 14f
 
@@ -93,18 +95,21 @@ class KeepAliveWidgetProvider : AppWidgetProvider() {
                     REFERENCE_CELL_DP.toInt()
                 ).coerceAtLeast(1).toFloat()
 
-                // Keep the panel square and leave a proportional transparent margin around it.
+                // The bulb ImageView is match_parent wide; this is its actual layout width.
+                // Both text rows are also match_parent wide, so their width stays aligned to it.
                 val cellSideDp = minOf(cellWidthDp, cellHeightDp)
-                val panelSideDp = (cellSideDp * CONTENT_RATIO).coerceAtLeast(1f)
+                val bulbWidthDp = (cellSideDp * CONTENT_RATIO).coerceAtLeast(1f)
+                val panelSideDp = bulbWidthDp
                 val horizontalInsetPx = (((cellWidthDp - panelSideDp) / 2f) * density)
                     .toInt().coerceAtLeast(0)
                 val verticalInsetPx = (((cellHeightDp - panelSideDp) / 2f) * density)
                     .toInt().coerceAtLeast(0)
-                // Bulb follows the full widget scale; text follows only half of the scale change.
-                // Example: bulb 2x => text 1.5x; bulb 0.8x => text 0.9x.
-                val bulbScale = panelSideDp / REFERENCE_CELL_DP
+
+                // Font growth is driven by bulb width: bulb 2x => text 1.5x.
+                // The same relationship applies when the bulb becomes smaller.
+                val bulbScale = bulbWidthDp / REFERENCE_BULB_WIDTH_DP
                 val textScale = 1f + (bulbScale - 1f) * 0.5f
-                val textSizeSp = REFERENCE_TEXT_SP * textScale
+                val textSizeSp = (REFERENCE_TEXT_SP * textScale).coerceAtLeast(1f)
 
                 val views = RemoteViews(context.packageName, R.layout.widget_keep_alive)
                 views.setViewPadding(
