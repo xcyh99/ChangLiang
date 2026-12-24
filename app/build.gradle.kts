@@ -10,8 +10,8 @@ android {
         applicationId = "com.shizi.changliang"
         minSdk = 23
         targetSdk = 35
-        versionCode = 102
-        versionName = "2.2"
+        versionCode = 103
+        versionName = "2.3"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
