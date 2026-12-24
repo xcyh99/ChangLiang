@@ -21,16 +21,20 @@ jobs:
           gradle-version: "8.13"
       - name: Unit tests
         run: gradle :app:testDebugUnitTest --no-daemon
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon
-      - name: Package
+      - name: Build optimized release APK
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Package and report APK size
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/ChangLiang_1.0-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/ChangLiang_1.0-release.apk
           zip -r dist/ChangLiang_1.0_Source.zip app README.md settings.gradle.kts build.gradle.kts gradle.properties
+          echo "Release APK size:"
+          du -h dist/ChangLiang_1.0-release.apk
+          echo "Source ZIP size:"
+          du -h dist/ChangLiang_1.0_Source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: ChangLiang_1.0_Development
+          name: ChangLiang_1.0_Release
           path: dist/*
           if-no-files-found: error
           retention-days: 30
